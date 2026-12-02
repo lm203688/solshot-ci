@@ -22,7 +22,7 @@ jobs:
       - name: Prebuild
         run: npx expo prebuild --platform ios --clean --non-interactive
 
-      - name: Build simulator app
+      - name: Build, boot, capture
         run: |
           set -o pipefail
           cd ios
@@ -33,22 +33,14 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -20
           APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name "*.app" | head -1)
-          echo "app=$APP"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | tee "$RUNNER_TEMP/bundle.txt"
-
-      - name: Boot 6.9in simulator
-        run: |
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          echo "app=$APP bundle=$BUNDLE"
+          cd ..
           DEV=$(xcrun simctl list devices available | grep -o "iPhone 1[6-9] Pro Max" | head -1)
-          echo "dev=$DEV" >> "$GITHUB_ENV"
+          echo "dev=$DEV"
           xcrun simctl boot "$DEV" || true
           xcrun simctl bootstatus "$DEV" -b || true
           xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-
-      - name: Install, launch, burst capture
-        run: |
-          set -x
-          BUNDLE=$(cat "$RUNNER_TEMP/bundle.txt")
-          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name "*.app" | head -1)
           OUT="$RUNNER_TEMP/shots"
           mkdir -p "$OUT"
           xcrun simctl uninstall "$DEV" "$BUNDLE" || true
@@ -66,9 +58,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/crash"
           find ~/Library/Logs/DiagnosticReports -type f -name "*.ips" -mmin -30 -exec cp {} "$RUNNER_TEMP/crash/" \; 2>/dev/null || true
-          for f in "$RUNNER_TEMP"/crash/*.ips; do
-            [ -f "$f" ] && { echo "=== $f"; head -c 1200 "$f"; echo; }
-          done
           true
 
       - uses: actions/upload-artifact@v4
