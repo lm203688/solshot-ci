@@ -15,6 +15,7 @@ import { layoutForSize } from './src/duoLayout';
 import SunPathChart from './src/SunPathChart';
 import { colors, radius, shadow, type } from './src/theme';
 import { loadStore, PRESETS, saveStore } from './src/store';
+import { reviewOnOpen, reviewOnValue } from './src/review';
 import { aiAvailability, askAi } from './src/appleAi';
 import {
   DAY,
@@ -84,6 +85,7 @@ export default function App() {
   const aiStatus = useMemo(() => aiAvailability(), []);
 
   useEffect(() => {
+    reviewOnOpen();
     const id = setInterval(() => setTick((n) => n + 1), 30000);
     return () => clearInterval(id);
   }, []);
@@ -159,6 +161,7 @@ export default function App() {
       targetAltitude: solverMode === 'altitude' ? target : null,
       days: 370,
     });
+    if (hit) reviewOnValue();
     setSolution(hit || { empty: true });
   };
 
