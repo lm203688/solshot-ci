@@ -2,7 +2,7 @@
   "expo": {
     "name": "Solshot",
     "slug": "solshot",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -14,7 +14,7 @@
       "icon": "./assets/icon.png",
       "supportsTablet": true,
       "deploymentTarget": "16.4",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "config": {
         "usesNonExemptEncryption": false
       },
